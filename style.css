@@ -1,0 +1,84 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #10152b, #293b70);
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+.app {
+  max-width: 700px;
+  margin: auto;
+}
+
+h1 {
+  font-size: 42px;
+  color: #72e6ff;
+  text-shadow: 0 0 15px #72e6ff;
+}
+
+p {
+  color: #c8d5ff;
+}
+
+h2 {
+  margin: 25px;
+}
+
+select,
+button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+select {
+  background: #202c50;
+  color: white;
+}
+
+#start {
+  background: #72e6ff;
+  color: #10152b;
+  margin-left: 8px;
+}
+
+#arena {
+  position: relative;
+  width: 100%;
+  height: 400px;
+  margin-top: 25px;
+  overflow: hidden;
+  border: 2px solid #72e6ff;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #18284b, #0c1125);
+  box-shadow: 0 0 25px #72e6ff33;
+}
+
+#target {
+  position: absolute;
+  top: 40%;
+  left: 45%;
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fff38c, #ff9d43);
+  color: #202040;
+  font-size: 30px;
+  box-shadow: 0 0 20px #ffb347;
+}
+
+@media (max-width: 500px) {
+  #arena {
+    height: 350px;
+  }
+}
