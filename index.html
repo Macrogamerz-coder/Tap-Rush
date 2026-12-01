@@ -1,0 +1,248 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10152d">
+<title>Tap Rush</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#26345f,#0c1229 70%);color:#f5f7ff;font-family:system-ui,Arial}
+.app{max-width:720px;margin:auto;padding:16px}
+h1{color:#61e8ff;text-shadow:0 0 16px #61e8ff66}
+.panel{background:#192344dd;border:1px solid #ffffff25;border-radius:18px;padding:14px;margin:12px 0;box-shadow:0 10px 28px #0005}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button,select{border:0;border-radius:12px;padding:11px 15px;font-weight:bold;background:linear-gradient(135deg,#61e8ff,#a5f5ff);color:#081329}
+button.alt{background:#33436d;color:white}
+.stat{flex:1;text-align:center;background:#0c1530;border-radius:12px;padding:8px}
+.stat small{display:block;color:#b9c8ee}
+.stat b{font-size:24px}
+#arena{height:62vh;min-height:340px;max-height:520px;position:relative;overflow:hidden;border:2px solid #61e8ff88;border-radius:18px;background:linear-gradient(#192950,#0d1531);touch-action:manipulation}
+.target{position:absolute;width:76px;height:76px;border:3px solid white;border-radius:50%;object-fit:cover;box-shadow:0 0 18px #61e8ff;pointer-events:none}
+.launcher{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:42px;pointer-events:none}
+.hint{font-size:13px;color:#bfcae8;line-height:1.5}
+input{max-width:100%;color:white}
+.hidden{display:none}
+#msg{text-align:center;min-height:25px;color:#9cf1ff;font-weight:bold}
+.photo{padding:8px 0;border-bottom:1px solid #ffffff22}
+</style>
+</head>
+<body>
+<main class="app">
+<h1>⚡ TAP RUSH</h1>
+<p class="hint">Timer-free photo target arcade game</p>
+
+<div class="panel row">
+<div class="stat"><small>SCORE</small><b id="score">0</b></div>
+<div class="stat"><small>BEST</small><b id="best">0</b></div>
+<div class="stat"><small>HITS</small><b id="hits">0</b></div>
+</div>
+
+<div class="panel row">
+<button id="start">▶ Start</button>
+<button class="alt" id="reset">↻ Restart</button>
+<label>Speed
+<select id="speed">
+<option value=".65">Slow</option>
+<option value="1.25" selected>Medium</option>
+<option value="2.1">Fast</option>
+</select>
+</label>
+<button class="alt" id="settingsBtn">⚙ Settings</button>
+</div>
+
+<div id="arena"><div class="launcher">🚀</div></div>
+<div id="msg">Add photos and matching sounds in Settings, then press Start.</div>
+
+<p class="hint">Tap the moving photo in the play area to hit it. A hit plays that photo's sound; a miss plays your funny sound.</p>
+
+<section class="panel hidden" id="settings">
+<h2>Photo &amp; Sound Settings</h2>
+<p class="hint">Add each photo with its own matching sound. Files are saved on this device/browser.</p>
+
+<p>Target photo<br><input id="photo" type="file" accept="image/*"></p>
+<p>Matching hit sound<br><input id="sound" type="file" accept="audio/*"></p>
+<button id="add">＋ Add photo pair</button>
+
+<hr>
+<p>Funny miss sound<br><input id="miss" type="file" accept="audio/*">
+<button class="alt" id="saveMiss">Save sound</button></p>
+<div id="list"></div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id),arena=$('arena');
+let pairs=[],miss='',score=0,hits=0;
+let best=+(localStorage.bestTapRush||0);
+let running=false,target=null,y=0,x=0,last=0,frame=0;
+
+$('best').textContent=best;
+
+try{
+pairs=JSON.parse(localStorage.tapRushPairs||'[]');
+miss=localStorage.tapRushMiss||'';
+}catch(e){}
+
+function persist(){
+try{
+localStorage.tapRushPairs=JSON.stringify(pairs);
+localStorage.tapRushMiss=miss;
+}catch(e){
+$('msg').textContent='Storage full. Please use smaller files.';
+}
+render();
+}
+
+function render(){
+$('list').innerHTML='';
+pairs.forEach((p,i)=>{
+let d=document.createElement('div');
+d.className='photo';
+let s=document.createElement('span');
+s.textContent='Photo '+(i+1)+': '+p.name+' ';
+let b=document.createElement('button');
+b.className='alt';
+b.textContent='Remove';
+b.onclick=()=>{
+pairs.splice(i,1);
+persist();
+};
+d.append(s,b);
+$('list').append(d);
+});
+}
+render();
+
+$('settingsBtn').onclick=()=>$('settings').classList.toggle('hidden');
+
+$('add').onclick=()=>{
+let a=$('photo').files[0],b=$('sound').files[0];
+if(!a||!b){
+$('msg').textContent='Select both a photo and its matching sound.';
+return;
+}
+if(a.size>1200000||b.size>1200000){
+$('msg').textContent='Choose files smaller than 1.2 MB each.';
+return;
+}
+let r=new FileReader();
+r.onload=()=>{
+let photo=r.result,q=new FileReader();
+q.onload=()=>{
+pairs.push({name:a.name,photo,sound:q.result});
+persist();
+$('photo').value='';
+$('sound').value='';
+$('msg').textContent='Photo and sound added!';
+};
+q.readAsDataURL(b);
+};
+r.readAsDataURL(a);
+};
+
+$('saveMiss').onclick=()=>{
+let f=$('miss').files[0];
+if(!f)return $('msg').textContent='Choose a funny sound first.';
+if(f.size>1200000)return $('msg').textContent='Choose a smaller sound file.';
+let r=new FileReader();
+r.onload=()=>{
+miss=r.result;
+persist();
+$('msg').textContent='Funny miss sound saved!';
+};
+r.readAsDataURL(f);
+};
+
+function play(src){
+if(src){
+let a=new Audio(src);
+a.play().catch(()=>{});
+}
+}
+
+function spawn(){
+if(target)target.remove();
+target=document.createElement('img');
+target.className='target';
+
+if(pairs.length){
+let p=pairs[Math.floor(Math.random()*pairs.length)];
+target.src=p.photo;
+target.dataset.sound=p.sound;
+}else{
+target.src='data:image/svg+xml,'+encodeURIComponent(
+'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><circle cx="40" cy="40" r="36" fill="#ff62b4"/><text x="40" y="52" font-size="34" text-anchor="middle">★</text></svg>'
+);
+}
+
+x=Math.random()*Math.max(1,arena.clientWidth-82);
+y=5;
+target.style.left=x+'px';
+target.style.top=y+'px';
+arena.append(target);
+}
+
+function tick(t){
+if(!running)return;
+let dt=Math.min(40,t-last||16);
+last=t;
+y+=+$('speed').value*dt/16;
+if(y>arena.clientHeight-105)spawn();
+else if(target)target.style.top=y+'px';
+frame=requestAnimationFrame(tick);
+}
+
+$('start').onclick=()=>{
+running=!running;
+$('start').textContent=running?'⏸ Pause':'▶ Start';
+if(running){
+spawn();
+last=0;
+frame=requestAnimationFrame(tick);
+}else{
+cancelAnimationFrame(frame);
+}
+};
+
+$('reset').onclick=()=>{
+running=false;
+cancelAnimationFrame(frame);
+$('start').textContent='▶ Start';
+score=hits=0;
+$('score').textContent=0;
+$('hits').textContent=0;
+spawn();
+$('msg').textContent='Score reset. Press Start to play.';
+};
+
+arena.addEventListener('pointerdown',e=>{
+if(!running)return;
+let r=target?.getBoundingClientRect();
+
+if(r&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){
+score++;
+hits++;
+play(target.dataset.sound);
+$('msg').textContent='Hit! +1 point';
+spawn();
+}else{
+play(miss);
+$('msg').textContent='Miss! Try again.';
+}
+
+$('score').textContent=score;
+$('hits').textContent=hits;
+
+if(score>best){
+best=score;
+localStorage.bestTapRush=best;
+$('best').textContent=best;
+}
+});
+
+spawn();
+</script>
+</body>
+</html>
