@@ -6,53 +6,32 @@
   <title>Tap Rush</title>
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-  <!-- HOME SCREEN -->
   <section id="homeScreen" class="screen active">
-
     <h1 class="logo">⚡ TAP RUSH</h1>
     <p class="tagline">AIM • SHOOT • WIN</p>
-
-    <div class="home-bird">
-      🐦
-    </div>
-
+    <div class="home-bird">🐦</div>
     <button id="startGameBtn">START GAME</button>
     <button id="settingsBtn">SETTINGS ⚙️</button>
-
   </section>
 
-
-  <!-- SETTINGS SCREEN -->
   <section id="settingsScreen" class="screen">
-
     <h1>⚙️ SETTINGS</h1>
 
     <h3>Choose Your Bird</h3>
-
-    <div class="bird-preview" id="birdPreview">
-      🐦
-    </div>
+    <div class="bird-preview" id="birdPreview">🐦</div>
 
     <label for="birdImage">Choose Bird Photo</label>
-    <input
-      type="file"
-      id="birdImage"
-      accept="image/*"
-    >
+    <input type="file" id="birdImage" accept="image/*">
+
+    <button id="saveSettingsBtn" type="button">DONE / SAVE PHOTO</button>
+    <p id="settingsStatus">Choose a photo, then press Done.</p>
 
     <h3>Choose Bird Sound</h3>
-
-    <input
-      type="file"
-      id="birdSound"
-      accept="audio/*"
-    >
+    <input type="file" id="birdSound" accept="audio/*">
 
     <h3>Game Speed</h3>
-
     <select id="gameSpeed">
       <option value="slow">Slow</option>
       <option value="medium" selected>Medium</option>
@@ -60,29 +39,15 @@
     </select>
 
     <h3>Miss Sound</h3>
-
-    <input
-      type="file"
-      id="missSound"
-      accept="audio/*"
-    >
+    <input type="file" id="missSound" accept="audio/*">
 
     <h3>Laser Sound</h3>
+    <input type="file" id="laserSound" accept="audio/*">
 
-    <input
-      type="file"
-      id="laserSound"
-      accept="audio/*"
-    >
-
-    <button id="backHomeBtn">BACK TO HOME</button>
-
+    <button id="backHomeBtn" type="button">BACK TO HOME</button>
   </section>
 
-
-  <!-- GAME SCREEN -->
   <section id="gameScreen" class="screen">
-
     <header class="game-header">
       <h2>⚡ TAP RUSH</h2>
       <p>Score: <span id="score">0</span></p>
@@ -90,43 +55,26 @@
     </header>
 
     <div id="arena">
-
-      <div id="birdTarget">
-        🐦
-      </div>
-
+      <div id="birdTarget">🐦</div>
       <div id="aimLine"></div>
-
-      <div id="launcher">
-        🚀
-      </div>
-
+      <div id="launcher">✨</div>
     </div>
 
     <div class="game-controls">
       <button id="pauseBtn">PAUSE</button>
       <button id="exitGameBtn">HOME</button>
     </div>
-
   </section>
 
-
-  <!-- GAME OVER SCREEN -->
   <section id="gameOverScreen" class="screen">
-
     <h1>GAME OVER</h1>
-
     <h2>Your Score</h2>
     <h1 id="finalScore">0</h1>
-
     <button id="restartBtn">PLAY AGAIN</button>
     <button id="gameOverHomeBtn">HOME</button>
-
   </section>
 
-
   <script src="game.js"></script>
-
 </body>
-  </html>
-  
+</html>
+
