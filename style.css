@@ -1,84 +1,215 @@
+
 * {
+  margin: 0;
+  padding: 0;
   box-sizing: border-box;
 }
 
 body {
-  margin: 0;
-  padding: 20px;
-  min-height: 100vh;
-  background: linear-gradient(135deg, #10152b, #293b70);
-  color: white;
   font-family: Arial, sans-serif;
-  text-align: center;
-}
-
-.app {
-  max-width: 700px;
-  margin: auto;
-}
-
-h1 {
-  font-size: 42px;
-  color: #72e6ff;
-  text-shadow: 0 0 15px #72e6ff;
-}
-
-p {
-  color: #c8d5ff;
-}
-
-h2 {
-  margin: 25px;
-}
-
-select,
-button {
-  padding: 12px 20px;
-  border: none;
-  border-radius: 12px;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-select {
-  background: #202c50;
+  background: #080817;
   color: white;
+  min-height: 100vh;
+  overflow: hidden;
 }
 
-#start {
-  background: #72e6ff;
-  color: #10152b;
-  margin-left: 8px;
+/* ALL SCREENS */
+
+.screen {
+  display: none;
+  width: 100%;
+  min-height: 100vh;
+  padding: 25px 18px;
+  text-align: center;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at top, #27205b, transparent 55%),
+    linear-gradient(135deg, #080817, #15102e);
+}
+
+.screen.active {
+  display: flex;
+}
+
+/* HOME SCREEN */
+
+.logo {
+  font-size: 48px;
+  font-weight: 900;
+  color: #00f5ff;
+  text-shadow: 0 0 15px #00d9ff,
+               0 0 35px #0066ff;
+  margin-bottom: 10px;
+}
+
+.tagline {
+  color: #b8b8ff;
+  letter-spacing: 5px;
+  margin-bottom: 35px;
+}
+
+.home-bird {
+  font-size: 100px;
+  margin: 20px;
+  filter: drop-shadow(0 0 20px #00d9ff);
+}
+
+button {
+  border: 1px solid #00eaff;
+  background: rgba(0, 220, 255, 0.12);
+  color: white;
+  padding: 15px 35px;
+  border-radius: 14px;
+  font-size: 17px;
+  font-weight: bold;
+  margin: 10px;
+  cursor: pointer;
+  box-shadow: 0 0 15px rgba(0, 220, 255, 0.25);
+}
+
+button:active {
+  transform: scale(0.95);
+}
+
+#startGameBtn {
+  background: linear-gradient(90deg, #007bff, #8a2bff);
+  border: none;
+  box-shadow: 0 0 25px #573cff;
+}
+
+/* SETTINGS SCREEN */
+
+#settingsScreen h1 {
+  color: #00eaff;
+  margin-bottom: 25px;
+  text-shadow: 0 0 15px #00eaff;
+}
+
+#settingsScreen h3 {
+  margin: 13px 0;
+  color: #b9caff;
+}
+
+.bird-preview {
+  font-size: 75px;
+  margin: 10px;
+}
+
+input,
+select {
+  width: 90%;
+  max-width: 320px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #00eaff;
+  background: #171735;
+  color: white;
+  margin: 8px;
+}
+
+/* GAME SCREEN */
+
+#gameScreen {
+  justify-content: flex-start;
+}
+
+.game-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 12px;
+  color: #00eaff;
 }
 
 #arena {
   position: relative;
   width: 100%;
-  height: 400px;
-  margin-top: 25px;
+  max-width: 600px;
+  height: 65vh;
+  min-height: 300px;
+  border: 2px solid #00eaff;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle, #25205b, #09091b);
+  box-shadow: 0 0 25px #007bff;
   overflow: hidden;
-  border: 2px solid #72e6ff;
-  border-radius: 22px;
-  background: linear-gradient(145deg, #18284b, #0c1125);
-  box-shadow: 0 0 25px #72e6ff33;
+  touch-action: none;
 }
 
-#target {
+#birdTarget {
   position: absolute;
-  top: 40%;
+  top: 20%;
   left: 45%;
+  font-size: 55px;
+  z-index: 3;
+  cursor: pointer;
+}
+
+#birdTarget img,
+#birdPreview img {
   width: 65px;
   height: 65px;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #fff38c, #ff9d43);
-  color: #202040;
-  font-size: 30px;
-  box-shadow: 0 0 20px #ffb347;
+  object-fit: contain;
 }
 
-@media (max-width: 500px) {
+#aimLine {
+  position: absolute;
+  height: 2px;
+  background: #00f5ff;
+  transform-origin: left center;
+  box-shadow: 0 0 10px #00eaff;
+  display: none;
+  z-index: 2;
+}
+
+#launcher {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 45px;
+  z-index: 4;
+}
+
+.game-controls {
+  margin-top: 10px;
+}
+
+/* GAME OVER */
+
+#gameOverScreen h1 {
+  color: #ff3c91;
+  font-size: 42px;
+  text-shadow: 0 0 20px #ff0080;
+}
+
+#finalScore {
+  font-size: 65px;
+  color: #00eaff;
+  margin: 15px;
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 480px) {
+  .logo {
+    font-size: 38px;
+  }
+
   #arena {
-    height: 350px;
+    height: 60vh;
+  }
+
+  .game-header {
+    font-size: 13px;
+  }
+
+  button {
+    padding: 13px 25px;
   }
 }
