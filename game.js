@@ -1,3 +1,5 @@
+"use strict";
+
 const $ = (id) => document.getElementById(id);
 
 // Screens
@@ -35,27 +37,38 @@ const gameSpeed = $("gameSpeed");
 // Game state
 let score = 0;
 let best = Number(localStorage.getItem("taprushBest")) || 0;
+
 let running = false;
 let paused = false;
+
 let timeLeft = 30;
 let gameClock = null;
-let birdUrl = null;
+let animationFrame = null;
+let respawnTimer = null;
 
+let birdX = 0;
+let birdDirection = 1;
+let birdSpeed = 180;
+let lastFrameTime = 0;
+
+let pointerActive = false;
+let pointerId = null;
+
+let birdUrl = null;
 let birdAudioUrl = null;
 let missAudioUrl = null;
 let laserAudioUrl = null;
 
-let animationFrame = null;
-let lastFrameTime = 0;
-let birdX = 0;
-let birdDirection = 1;
-let birdSpeed = 180;
-
-let pointerActive = false;
-let pointerId = null;
-let pointerPosition = null;
-
 bestText.textContent = best;
+
+// Hide the old line and replace the rocket
+launcher.textContent = "✨";
+launcher.style.position = "absolute";
+launcher.style.bottom = "auto";
+launcher.style.pointerEvents = "none";
+launcher.style.zIndex = "5";
+
+aimLine.style.display = "none";
 
 // Sound helper
 function playSound(file) {
@@ -67,8 +80,8 @@ function playSound(file) {
 
 // Screen navigation
 function showScreen(screen) {
-  document.querySelectorAll(".screen").forEach(s => {
-    s.classList.remove("active");
+  document.querySelectorAll(".screen").forEach(item => {
+    item.classList.remove("active");
   });
 
   screen.classList.add("active");
@@ -93,45 +106,46 @@ birdImage.addEventListener("change", () => {
 
   birdPreview.innerHTML = "";
 
-  const img = document.createElement("img");
-  img.src = birdUrl;
-  img.alt = "Selected bird";
+  const previewImg = document.createElement("img");
+  previewImg.src = birdUrl;
+  previewImg.alt = "Selected bird";
 
-  birdPreview.appendChild(img);
+  birdPreview.appendChild(previewImg);
+
+  const gameImg = document.createElement("img");
+  gameImg.src = birdUrl;
+  gameImg.alt = "Bird";
 
   birdTarget.innerHTML = "";
-  birdTarget.appendChild(img.cloneNode());
+  birdTarget.appendChild(gameImg);
 });
 
-// Sound selection
+// Sound settings
 birdSound.addEventListener("change", () => {
   const file = birdSound.files[0];
+  if (!file) return;
 
-  if (file) {
-    if (birdAudioUrl) URL.revokeObjectURL(birdAudioUrl);
-    birdAudioUrl = URL.createObjectURL(file);
-  }
+  if (birdAudioUrl) URL.revokeObjectURL(birdAudioUrl);
+  birdAudioUrl = URL.createObjectURL(file);
 });
 
 missSound.addEventListener("change", () => {
   const file = missSound.files[0];
+  if (!file) return;
 
-  if (file) {
-    if (missAudioUrl) URL.revokeObjectURL(missAudioUrl);
-    missAudioUrl = URL.createObjectURL(file);
-  }
+  if (missAudioUrl) URL.revokeObjectURL(missAudioUrl);
+  missAudioUrl = URL.createObjectURL(file);
 });
 
 laserSound.addEventListener("change", () => {
   const file = laserSound.files[0];
+  if (!file) return;
 
-  if (file) {
-    if (laserAudioUrl) URL.revokeObjectURL(laserAudioUrl);
-    laserAudioUrl = URL.createObjectURL(file);
-  }
+  if (laserAudioUrl) URL.revokeObjectURL(laserAudioUrl);
+  laserAudioUrl = URL.createObjectURL(file);
 });
 
-// Bird speed
+// Game speed
 function getBirdSpeed() {
   if (gameSpeed.value === "slow") return 100;
   if (gameSpeed.value === "fast") return 280;
@@ -147,7 +161,11 @@ function animateBird(timestamp) {
 
   if (!lastFrameTime) lastFrameTime = timestamp;
 
-  const delta = Math.min((timestamp - lastFrameTime) / 1000, 0.05);
+  const delta = Math.min(
+    (timestamp - lastFrameTime) / 1000,
+    0.05
+  );
+
   lastFrameTime = timestamp;
 
   const maxX = Math.max(
@@ -182,6 +200,7 @@ function startBirdMovement() {
 // Start game
 function startGame() {
   clearInterval(gameClock);
+  clearTimeout(respawnTimer);
   cancelAnimationFrame(animationFrame);
 
   score = 0;
@@ -190,27 +209,29 @@ function startGame() {
   running = true;
   paused = false;
 
-  scoreText.textContent = score;
+  scoreText.textContent = "0";
   pauseBtn.textContent = "PAUSE";
 
   birdSpeed = getBirdSpeed();
-
   birdX = 0;
   birdDirection = 1;
+
+  pointerActive = false;
+  pointerId = null;
+
+  showScreen(gameScreen);
 
   birdTarget.style.display = "block";
   birdTarget.style.left = "0px";
   birdTarget.style.top = "40px";
 
+  launcher.textContent = "✨";
   launcher.style.left = "50%";
-  launcher.style.transform = "translateX(-50%)";
+  launcher.style.top = "auto";
+  launcher.style.bottom = "10px";
+  launcher.style.transform = "translate(-50%, 0)";
 
   aimLine.style.display = "none";
-
-  pointerActive = false;
-  pointerPosition = null;
-
-  showScreen(gameScreen);
 
   startBirdMovement();
 
@@ -227,7 +248,7 @@ function startGame() {
 
 startGameBtn.addEventListener("click", startGame);
 
-// Pointer position
+// Convert screen position to arena position
 function pointPosition(event) {
   const rect = arena.getBoundingClientRect();
 
@@ -237,51 +258,39 @@ function pointPosition(event) {
   };
 }
 
-// Update cannon and laser beam
-function updateAim(position) {
-  const cannonWidth = launcher.offsetWidth || 60;
+// Move the glowing pointer with the finger
+function moveLightPointer(position) {
+  const halfWidth = (launcher.offsetWidth || 40) / 2;
+  const halfHeight = (launcher.offsetHeight || 40) / 2;
 
-  const minX = cannonWidth / 2;
-  const maxX = arena.clientWidth - cannonWidth / 2;
-
-  const cannonX = Math.max(
-    minX,
-    Math.min(position.x, maxX)
+  const x = Math.max(
+    halfWidth,
+    Math.min(position.x, arena.clientWidth - halfWidth)
   );
 
-  const cannonY = arena.clientHeight -
-    (launcher.offsetHeight / 2 || 35);
+  const y = Math.max(
+    halfHeight,
+    Math.min(position.y, arena.clientHeight - halfHeight)
+  );
 
-  // Smooth cannon horizontal movement
-  launcher.style.left = cannonX + "px";
-
-  const dx = position.x - cannonX;
-  const dy = position.y - cannonY;
-
-  const angle = Math.atan2(dy, dx);
-
-  // Rotate existing laser cannon
-  launcher.style.transform =
-    `translateX(-50%) rotate(${angle + Math.PI / 2}rad)`;
-
-  // Laser beam follows finger
-  aimLine.style.left = cannonX + "px";
-  aimLine.style.top = cannonY + "px";
-
-  aimLine.style.width = Math.hypot(dx, dy) + "px";
-
-  aimLine.style.transform = `rotate(${angle}rad)`;
-  aimLine.style.display = "block";
-
-  pointerPosition = position;
+  launcher.style.left = x + "px";
+  launcher.style.top = y + "px";
+  launcher.style.bottom = "auto";
+  launcher.style.transform = "translate(-50%, -50%)";
 }
 
 // Finger down
 arena.addEventListener("pointerdown", event => {
   if (!running || paused) return;
 
-  if (event.target === birdTarget ||
-      birdTarget.contains(event.target)) {
+  event.preventDefault();
+
+  // Tapping the bird earns a point
+  if (
+    event.target === birdTarget ||
+    birdTarget.contains(event.target)
+  ) {
+    hitBird();
     return;
   }
 
@@ -290,7 +299,7 @@ arena.addEventListener("pointerdown", event => {
 
   arena.setPointerCapture(event.pointerId);
 
-  updateAim(pointPosition(event));
+  moveLightPointer(pointPosition(event));
 });
 
 // Finger movement
@@ -298,69 +307,29 @@ arena.addEventListener("pointermove", event => {
   if (!pointerActive || event.pointerId !== pointerId) return;
   if (!running || paused) return;
 
-  updateAim(pointPosition(event));
+  event.preventDefault();
+
+  moveLightPointer(pointPosition(event));
 });
 
-// Fire laser
-function fireLaser(position) {
-  if (!running || paused) return;
-
-  playSound(laserAudioUrl);
-
-  const birdRect = birdTarget.getBoundingClientRect();
-  const arenaRect = arena.getBoundingClientRect();
-
-  const bx = birdRect.left - arenaRect.left +
-    birdRect.width / 2;
-
-  const by = birdRect.top - arenaRect.top +
-    birdRect.height / 2;
-
-  const distance = Math.hypot(
-    position.x - bx,
-    position.y - by
-  );
-
-  if (
-    birdTarget.style.display !== "none" &&
-    distance < Math.max(
-      birdRect.width,
-      birdRect.height
-    ) / 2 + 25
-  ) {
-    hitBird();
-  } else {
-    playSound(missAudioUrl);
-  }
-}
-
 // Finger release
-function finishAim(event) {
+arena.addEventListener("pointerup", event => {
   if (!pointerActive || event.pointerId !== pointerId) return;
-
-  const end = pointPosition(event);
 
   pointerActive = false;
   pointerId = null;
+});
 
-  aimLine.style.display = "none";
-
-  if (running && !paused) {
-    fireLaser(end);
-  }
-}
-
-arena.addEventListener("pointerup", finishAim);
-
+// Cancel pointer
 arena.addEventListener("pointercancel", () => {
   pointerActive = false;
   pointerId = null;
-  aimLine.style.display = "none";
 });
 
 // Bird hit
 function hitBird() {
   if (!running || paused) return;
+  if (birdTarget.style.display === "none") return;
 
   score++;
   scoreText.textContent = score;
@@ -374,22 +343,19 @@ function hitBird() {
     localStorage.setItem("taprushBest", best);
   }
 
+  // Hide bird briefly; do not teleport it
   birdTarget.style.display = "none";
 
-  setTimeout(() => {
-    if (running && !paused) {
-      birdX = Math.random() * Math.max(
-        0,
-        arena.clientWidth - birdTarget.offsetWidth
-      );
+  clearTimeout(respawnTimer);
 
-      birdTarget.style.left = birdX + "px";
+  respawnTimer = setTimeout(() => {
+    if (running && !paused) {
       birdTarget.style.display = "block";
     }
-  }, 800);
+  }, 700);
 }
 
-// Pause
+// Pause and resume
 pauseBtn.addEventListener("click", () => {
   if (!running) return;
 
@@ -402,8 +368,6 @@ pauseBtn.addEventListener("click", () => {
 
     pointerActive = false;
     pointerId = null;
-
-    aimLine.style.display = "none";
   } else {
     startBirdMovement();
   }
@@ -415,9 +379,12 @@ function endGame() {
   paused = false;
 
   clearInterval(gameClock);
+  clearTimeout(respawnTimer);
   cancelAnimationFrame(animationFrame);
 
-  aimLine.style.display = "none";
+  pointerActive = false;
+  pointerId = null;
+
   birdTarget.style.display = "none";
 
   finalScore.textContent = score;
@@ -431,16 +398,16 @@ function stopGame() {
   paused = false;
 
   clearInterval(gameClock);
+  clearTimeout(respawnTimer);
   cancelAnimationFrame(animationFrame);
 
   pointerActive = false;
   pointerId = null;
 
-  aimLine.style.display = "none";
   birdTarget.style.display = "none";
 }
 
-// Exit game
+// Home button
 exitGameBtn.addEventListener("click", () => {
   stopGame();
   showScreen(homeScreen);
@@ -454,6 +421,7 @@ gameOverHomeBtn.addEventListener("click", () => {
   showScreen(homeScreen);
 });
 
-// Initial state
+// Initial screen
 showScreen(homeScreen);
 birdTarget.style.display = "none";
+  
